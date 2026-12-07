@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Card packs · MTG Catalog{% endblock %}
+{% block content %}
+<h1>Card packs</h1>
+<p class="muted">A card pack is a zip with <b>card_list.xlsx</b> (one row per card: Name, Cost, Color, Type, Power/Toughness, Rules Text, Image File, Rules / Notes) and an <b>images/</b> folder with one picture per card named after it, like <code>ember-drake.png</code> (745×1040 PNG by default). If you own a printing, that one is used; otherwise the newest.</p>
+<section class="panel actions">
+  <form method="post" action="/jobs/pack"><input type="hidden" name="arg" value="owned"><input type="hidden" name="back" value="/exports"><button>📦 My cards</button></form>
+  <form method="post" action="/jobs/pack"><input type="hidden" name="back" value="/exports">
+    <select name="arg">{% for s in sets %}<option value="set:{{ s.code }}">{{ s.name }} ({{ s.code|upper }})</option>{% endfor %}</select>
+    <button>📦 One set</button></form>
+  <form method="post" action="/jobs/pack" onsubmit="return confirm('Build a pack of every card in the catalog? Missing images will be downloaded first, which can take hours for a big catalog.')">
+    <input type="hidden" name="arg" value="all"><input type="hidden" name="back" value="/exports"><button class="ghost">📦 Whole catalog</button></form>
+</section>
+{% for j in jobs if j.status in ("running", "queued") %}<p class="muted" data-job="{{ j.id }}">Building: {{ j.arg }} – {{ j.status }} {{ j.progress or "" }}</p>{% endfor %}
+<table class="sets"><thead><tr><th>File</th><th>Size</th></tr></thead><tbody>
+{% for name, mb in packs %}<tr><td><a href="/exports/{{ name }}">{{ name }}</a></td><td>{{ "%.1f"|format(mb) }} MB</td></tr>
+{% else %}<tr><td colspan="2" class="muted">No packs yet.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

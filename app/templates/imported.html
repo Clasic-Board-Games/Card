@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Import finished</h1>
+<p>{{ done }} rows saved to your collection.</p>
+{% if missing %}<p class="warn">{{ missing|length }} rows could not be matched:</p><ul>{% for m in missing %}<li>{{ m }}</li>{% endfor %}</ul>{% endif %}
+<p><a class="btn" href="/collection">Go to my collection</a></p>
+{% endblock %}

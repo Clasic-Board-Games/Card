@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="stats">
+  <div><b>{{ stats.sets_imported }}</b><span>of {{ stats.sets_known }} sets imported</span></div>
+  <div><b>{{ "{:,}".format(stats.cards) }}</b><span>cards in catalog</span></div>
+  <div><b>{{ "{:,}".format(stats.copies) }}</b><span>copies owned ({{ stats.unique_owned }} unique)</span></div>
+  <div><b>{{ stats.value|money }}</b><span>collection value</span></div>
+</section>
+
+<section class="panel actions">
+  <form method="post" action="/jobs/sync_sets"><button>↻ Refresh set list</button></form>
+  <form method="post" action="/jobs/import_all" onsubmit="return confirm('Download Scryfall\'s full bulk file (about 500 MB) and import every paper card? Takes a while.')">
+    <input type="hidden" name="arg" value="paper"><button>⬇ Import every card (bulk file)</button></form>
+  <form method="post" action="/jobs/images" onsubmit="return confirm('Download images for every card in the catalog? This can be many GB.')">
+    <input type="hidden" name="arg" value="*"><button class="ghost">🖼 Download all images</button></form>
+  <a class="btn ghost" href="/export.xlsx">📊 Export Excel</a>
+  <span class="muted">Set list synced: {{ synced or "never" }}</span>
+</section>
+
+<section class="panel" id="jobs">
+  <h3>Background jobs</h3>
+  <table class="jobs"><tbody id="jobs-body">
+  {% for j in jobs %}<tr class="st-{{ j.status }}"><td>{{ j.kind }} {{ j.arg }}</td><td>{{ j.status }}</td><td>{{ j.progress or "" }}{{ (" — " ~ j.error) if j.error else "" }}</td></tr>
+  {% else %}<tr><td class="muted">No jobs yet.</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+
+<form class="filters" method="get">
+  <input name="q" value="{{ f.q }}" placeholder="Filter sets by name or code">
+  <select name="type"><option value="">All set types</option>
+    {% for t in types %}<option {{ "selected" if f.type==t }}>{{ t }}</option>{% endfor %}</select>
+  <label><input type="checkbox" name="imported" value="1" {{ "checked" if f.imported }}> Imported only</label>
+  <button>Filter</button>
+</form>
+
+<table class="sets">
+  <thead><tr><th></th><th>Code</th><th>Set</th><th>Type</th><th>Released</th><th>Cards</th><th>In catalog</th><th>Owned</th><th></th></tr></thead>
+  <tbody>
+  {% for s in sets %}
+  <tr>
+    <td>{% if s.icon_svg_uri %}<img class="icon" src="{{ s.icon_svg_uri }}" alt="">{% endif %}</td>
+    <td><code>{{ s.code|upper }}</code></td>
+    <td>{% if s.n %}<a href="/sets/{{ s.code }}">{{ s.name }}</a>{% else %}{{ s.name }}{% endif %}{% if s.digital %} <span class="tag">digital</span>{% endif %}</td>
+    <td>{{ s.set_type }}</td><td>{{ s.released_at }}</td><td>{{ s.card_count }}</td>
+    <td>{{ s.n or "" }}</td><td>{{ s.owned or "" }}</td>
+    <td class="row-actions">
+      <form method="post" action="/jobs/import_set"><input type="hidden" name="arg" value="{{ s.code }}">
+        <button class="small">{{ "Refresh" if s.n else "Import" }}</button></form>
+      {% if s.n %}<a class="small btn ghost" href="/sets/{{ s.code }}">Open</a>{% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="muted">No sets yet. The set list downloads automatically on first start; click “Refresh set list” if it doesn't appear.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

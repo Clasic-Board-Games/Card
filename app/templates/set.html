@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ s.name }} · MTG Catalog{% endblock %}
+{% block content %}
+<div class="set-head">
+  {% if s.icon_svg_uri %}<img class="icon big" src="{{ s.icon_svg_uri }}" alt="">{% endif %}
+  <div><h1>{{ s.name }} <code>{{ s.code|upper }}</code></h1>
+  <p class="muted">{{ s.set_type }} · released {{ s.released_at }} · {{ cards|length }} cards shown{% if s.imported_at %} · imported {{ s.imported_at }}{% endif %}</p></div>
+</div>
+<section class="panel actions">
+  <form method="post" action="/jobs/import_set"><input type="hidden" name="arg" value="{{ s.code }}"><input type="hidden" name="back" value="/sets/{{ s.code }}"><button>↻ Refresh cards &amp; prices</button></form>
+  <form method="post" action="/jobs/images"><input type="hidden" name="arg" value="{{ s.code }}"><input type="hidden" name="back" value="/sets/{{ s.code }}"><button>🖼 Save all images for this set</button></form>
+  <a class="btn ghost" href="/export.xlsx?set={{ s.code }}">📊 Export this set</a>
+  <form method="post" action="/jobs/pack"><input type="hidden" name="arg" value="set:{{ s.code }}"><input type="hidden" name="back" value="/exports"><button class="ghost">📦 Card pack (zip)</button></form>
+  <a class="btn ghost" href="?{{ '' if owned else 'owned=1' }}">{{ "Show all" if owned else "Owned only" }}</a>
+  {% if job %}<span class="muted" data-job="{{ job.id }}">Last job: {{ job.kind }} – {{ job.status }} {{ job.progress or "" }}</span>{% endif %}
+</section>
+<div class="grid">
+{% for c in cards %}
+  <figure class="card {{ 'owned' if c.qty or c.foil_qty }}">
+    <a href="/cards/{{ c.id }}"><img loading="lazy" src="/img/{{ c.id }}/0" alt="{{ c.name }}"></a>
+    <figcaption>
+      <span class="num">#{{ c.collector_number }}</span> <span class="r r-{{ c.rarity }}">{{ c.rarity[:1]|upper }}</span>
+      <span class="price">{{ c.price_usd|money }}</span>
+      <div class="qty" data-id="{{ c.id }}">
+        <button class="small" data-n="-1" aria-label="Remove one">−</button>
+        <b>{{ c.qty }}</b>{% if c.foil_qty %}<i title="foil">+{{ c.foil_qty }}✦</i>{% endif %}
+        <button class="small" data-n="1" aria-label="Add one">+</button>
+      </div>
+    </figcaption>
+  </figure>
+{% else %}
+  <p class="muted">No cards yet. Click “Refresh cards &amp; prices” to import this set.</p>
+{% endfor %}
+</div>
+{% endblock %}

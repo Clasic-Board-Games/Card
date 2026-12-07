@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ c.name }} · MTG Catalog{% endblock %}
+{% block content %}
+<div class="card-page">
+  <div class="images">
+    {% for i in range(n_images) %}<img src="/img/{{ c.id }}/{{ i }}" alt="{{ c.name }}{{ ' (face ' ~ (i+1) ~ ')' if n_images > 1 }}">{% endfor %}
+  </div>
+  <div class="details">
+    <h1>{{ c.name }}</h1>
+    <p class="muted"><a href="/sets/{{ c.set }}">{{ c.set_name }} ({{ c.set|upper }})</a> · #{{ c.collector_number }} · {{ c.rarity|title }} · {{ c.artist }}</p>
+    {% for f in (faces or [c]) %}
+    <div class="face">
+      <h3>{{ f.name }} <span class="cost">{{ f.mana_cost or "" }}</span></h3>
+      <p><b>{{ f.type_line }}</b></p>
+      <p class="oracle">{{ (f.oracle_text or "")|replace("\n", "<br>")|safe }}</p>
+      {% if f.power is defined and f.power %}<p><b>{{ f.power }}/{{ f.toughness }}</b></p>{% endif %}
+      {% if f.loyalty %}<p>Loyalty {{ f.loyalty }}</p>{% endif %}
+      {% if f.flavor_text %}<p class="flavor">{{ f.flavor_text }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    <p>Prices: {{ c.prices.usd and ("$" ~ c.prices.usd) or "–" }} · foil {{ c.prices.usd_foil and ("$" ~ c.prices.usd_foil) or "–" }} · {{ c.prices.eur and ("€" ~ c.prices.eur) or "–" }}
+      <a href="{{ c.scryfall_uri }}" target="_blank" rel="noopener">View on Scryfall ↗</a></p>
+    {% if c.legalities %}<details><summary>Format legality</summary><ul class="legal">
+      {% for fmt, st in c.legalities.items() %}<li class="lg-{{ st }}">{{ fmt }}: {{ st|replace("_"," ") }}</li>{% endfor %}</ul></details>{% endif %}
+
+    <form class="panel own" method="post" action="/cards/{{ c.id }}/collection">
+      <h3>My collection</h3>
+      <label>Qty <input type="number" min="0" name="qty" value="{{ own.qty if own else 0 }}"></label>
+      <label>Foil <input type="number" min="0" name="foil_qty" value="{{ own.foil_qty if own else 0 }}"></label>
+      <label>Condition <select name="condition">{% for o in CONDITIONS %}<option {{ "selected" if own and own.condition==o }}>{{ o }}</option>{% endfor %}</select></label>
+      <label>Location <input name="location" value="{{ own.location if own else '' }}" placeholder="Binder 2, page 4"></label>
+      <label class="wide">Notes (this copy) <input name="notes" value="{{ own.notes if own else '' }}"></label>
+      <label class="full">Rules / notes (shared by every printing; e.g. house rules or how you play it differently)
+        <textarea name="rules_notes" rows="3">{{ rules_notes }}</textarea></label>
+      <button>Save</button>
+    </form>
+
+    <p class="muted small-text">Image file: {{ file_names|join(", ") }}</p>
+    <details id="rulings" data-id="{{ c.id }}"><summary>Rulings</summary><div class="muted">Loading…</div></details>
+
+    {% if prints %}<h3>Other printings in your catalog</h3><ul class="prints">
+      {% for p in prints %}<li><a href="/cards/{{ p.id }}">{{ p.set_name }} ({{ p.set_code|upper }}) #{{ p.collector_number }}</a> {{ p.price_usd|money }}{% if p.owned %} · <b>own {{ p.owned }}</b>{% endif %}</li>{% endfor %}
+    </ul>{% endif %}
+    <p><a href="/search?mode=scryfall&q=oracleid%3A{{ c.oracle_id }}+unique%3Aprints">Find every printing on Scryfall</a></p>
+  </div>
+</div>
+{% endblock %}

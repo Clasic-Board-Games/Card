@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}My Collection · MTG Catalog{% endblock %}
+{% block content %}
+<section class="stats">
+  <div><b>{{ "{:,}".format(stats.copies) }}</b><span>copies owned</span></div>
+  <div><b>{{ stats.unique_owned }}</b><span>unique printings</span></div>
+  <div><b>{{ stats.value|money }}</b><span>estimated value (USD)</span></div>
+</section>
+<section class="panel actions">
+  <a class="btn" href="/export.xlsx?owned=1">📊 Export my collection (Excel)</a>
+  <a class="btn ghost" href="/export.xlsx">📊 Export full catalog</a>
+  <form method="post" action="/jobs/pack"><input type="hidden" name="arg" value="owned"><input type="hidden" name="back" value="/exports"><button class="ghost">📦 Card pack of my cards (zip)</button></form>
+  <a class="btn ghost" href="/collection.csv">⬇ Backup as CSV</a>
+  <form method="post" action="/collection/import" enctype="multipart/form-data" class="inline">
+    <input type="file" name="file" accept=".csv" required><button class="ghost">⬆ Import CSV</button></form>
+</section>
+<table class="sets">
+  <thead><tr><th>Card</th><th>Set</th><th>#</th><th>Rarity</th><th>Qty</th><th>Foil</th><th>Cond.</th><th>Location</th><th>Value</th><th>Notes</th></tr></thead>
+  <tbody>
+  {% for r in rows %}<tr>
+    <td><a href="/cards/{{ r.id }}" class="hover-img" data-img="/img/{{ r.id }}/0">{{ r.name }}</a></td><td><code>{{ r.set_code|upper }}</code></td><td>{{ r.collector_number }}</td>
+    <td>{{ r.rarity }}</td><td>{{ r.qty }}</td><td>{{ r.foil_qty }}</td><td>{{ r.condition }}</td><td>{{ r.location }}</td>
+    <td>{{ ((r.qty * (r.price_usd or 0)) + (r.foil_qty * (r.price_usd_foil or r.price_usd or 0)))|money }}</td><td>{{ r.notes }}</td></tr>
+  {% else %}<tr><td colspan="10" class="muted">Nothing yet. Use the + buttons on any set page or search result, or import a CSV.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

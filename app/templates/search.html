@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Search · MTG Catalog{% endblock %}
+{% block content %}
+<form class="filters" method="get">
+  <input name="q" value="{{ q }}" placeholder="{{ 'Scryfall syntax, e.g. t:dragon c:r cmc<=5' if mode=='scryfall' else 'Name, type or rules text' }}" list="ac-list" class="grow">
+  <select name="mode">
+    <option value="local" {{ "selected" if mode=="local" }}>My catalog</option>
+    <option value="scryfall" {{ "selected" if mode=="scryfall" }}>All of Scryfall</option>
+  </select>
+  {% if mode == "local" %}
+  <input name="set" value="{{ f.set }}" placeholder="Set code" size="6">
+  <select name="color"><option value="">Any color</option>
+    {% for k, v in [("W","White"),("U","Blue"),("B","Black"),("R","Red"),("G","Green"),("M","Multicolor"),("C","Colorless")] %}<option value="{{ k }}" {{ "selected" if f.color==k }}>{{ v }}</option>{% endfor %}</select>
+  <select name="rarity"><option value="">Any rarity</option>
+    {% for r in ["common","uncommon","rare","mythic","special","bonus"] %}<option {{ "selected" if f.rarity==r }}>{{ r }}</option>{% endfor %}</select>
+  <label><input type="checkbox" name="owned" value="1" {{ "checked" if f.owned }}> Owned</label>
+  {% endif %}
+  <button>Search</button>
+</form>
+{% if mode == "scryfall" %}<p class="muted">Searches all cards on Scryfall with their <a href="https://scryfall.com/docs/syntax" target="_blank" rel="noopener">search syntax</a>. Opening a card adds it to your catalog.</p>{% endif %}
+{% if warn %}<p class="warn">{{ warn|join(" ") }}</p>{% endif %}
+{% if q or results %}<p class="muted">{{ "{:,}".format(total) }} cards found.</p>{% endif %}
+<div class="grid">
+{% for c in results %}
+  <figure class="card {{ 'owned' if c.owned }}">
+    <a href="/cards/{{ c.id }}"><img loading="lazy" src="{{ c.remote_img if c.remote_img else '/img/' ~ c.id ~ '/0' }}" alt="{{ c.name }}"></a>
+    <figcaption><span class="num">{{ c.set_code|upper }} #{{ c.collector_number }}</span>
+      <span class="price">{{ c.price_usd|money }}</span>
+      <div class="qty" data-id="{{ c.id }}"><button class="small" data-n="-1">−</button><b>{{ c.owned }}</b><button class="small" data-n="1">+</button></div>
+    </figcaption>
+  </figure>
+{% endfor %}
+</div>
+<p class="pager">
+{% if page > 1 %}<a class="btn ghost" href="?q={{ q|urlencode }}&mode={{ mode }}&set={{ f.set }}&color={{ f.color }}&rarity={{ f.rarity }}&owned={{ f.owned }}&page={{ page-1 }}">← Previous</a>{% endif %}
+{% if has_more %}<a class="btn ghost" href="?q={{ q|urlencode }}&mode={{ mode }}&set={{ f.set }}&color={{ f.color }}&rarity={{ f.rarity }}&owned={{ f.owned }}&page={{ page+1 }}">Next →</a>{% endif %}
+</p>
+{% endblock %}

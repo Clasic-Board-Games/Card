@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}MTG Catalog{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/">🃏 MTG Catalog</a>
+  <nav>
+    <a href="/">Sets</a>
+    <a href="/search">Search</a>
+    <a href="/collection">My Collection</a>
+    <a href="/exports">Card packs</a>
+    <a href="/random">Random card</a>
+  </nav>
+  <form class="quick" action="/api/named" method="get" autocomplete="off">
+    <input id="ac" name="name" placeholder="Jump to a card…" list="ac-list" aria-label="Card name">
+    <datalist id="ac-list"></datalist>
+  </form>
+</header>
+<main>{% block content %}{% endblock %}</main>
+<footer>Card data and images from <a href="https://scryfall.com">Scryfall</a>. Magic: The Gathering and all card images © Wizards of the Coast. Personal, non-commercial use.</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
