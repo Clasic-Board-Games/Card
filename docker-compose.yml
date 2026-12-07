@@ -3,7 +3,7 @@ services:
     build: .
     container_name: mtg-catalog
     ports:
-      - "8080:8080"          # open http://localhost:8080
+      - "${MTG_PORT:-47390}:47390"   # open http://<server-ip>:47390 (set MTG_PORT in .env to change)
     volumes:
       - ./data:/data         # database, card images and bulk file live here on your computer
     environment:

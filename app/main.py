@@ -1,4 +1,4 @@
-"""MTG Catalog web app (FastAPI). Run: uvicorn app.main:app --host 0.0.0.0 --port 8080"""
+"""MTG Catalog web app (FastAPI). Run: uvicorn app.main:app --host 0.0.0.0 --port 47390"""
 from __future__ import annotations
 
 import csv

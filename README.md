@@ -24,10 +24,36 @@ A personal Magic: The Gathering catalog that runs on your own computer in Docker
    docker compose up -d --build
    ```
 
-3. Open **http://localhost:8080**. The set list downloads automatically on first start (a few seconds).
+3. Open **http://localhost:47390**. The set list downloads automatically on first start (a few seconds).
 4. Click **Import** next to a set, then **Open** it.
 
 To stop it: `docker compose down`. To update after changing files: `docker compose up -d --build`.
+
+## Install on a Linux server (Ubuntu / Debian)
+
+```bash
+# 1. Install Docker (skip if `docker --version` already works)
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER && newgrp docker
+
+# 2. Get the app
+sudo apt-get install -y git
+sudo mkdir -p /opt/mtg-catalog && sudo chown $USER /opt/mtg-catalog
+git clone https://github.com/Clasic-Board-Games/card /opt/mtg-catalog
+cd /opt/mtg-catalog
+
+# 3. Start it (restarts automatically after reboots)
+docker compose up -d --build
+
+# 4. Allow the port through the firewall, if ufw is on
+sudo ufw allow 47390/tcp
+```
+
+Then open `http://<server-ip>:47390` from any computer on your network.
+
+Update later with `cd /opt/mtg-catalog && git pull && docker compose up -d --build`. Your data in `/opt/mtg-catalog/data` is kept. Check logs with `docker compose logs -f`.
+
+The app has no login, so keep it on your home network or behind a VPN. Don't forward this port to the internet.
 
 ## Where your data lives
 
@@ -78,7 +104,7 @@ Change these in `docker-compose.yml`, then run `docker compose up -d`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `ports` | `8080:8080` | Change the first number to use a different port, e.g. `9000:8080`. |
+| `MTG_PORT` | `47390` | Port the app is reachable on. Put `MTG_PORT=12345` in a `.env` file next to `docker-compose.yml` to change it. |
 | `IMAGE_SIZE` | `png` | `png` (745×1040 PNG, about 1 MB each), `large` (672×936 JPG), `normal` (488×680), `small` (146×204) or `border_crop`. |
 | `LAZY_IMAGES` | `1` | `1` saves each image the first time it is viewed. `0` shows images straight from Scryfall and only saves them when you click "Save all images". |
 
@@ -120,7 +146,7 @@ The **Backup as CSV** file uses the same format, so it can be imported straight 
 
 ```
 pip install -r requirements.txt
-uvicorn app.main:app --port 8080
+uvicorn app.main:app --port 47390
 ```
 
 Data goes into `./data` (set `DATA_DIR` to change it).
@@ -139,7 +165,7 @@ Card data and images are from Scryfall. Magic: The Gathering and all card images
 
 ```
 uvicorn tests.fake_scryfall:app --port 9100
-SCRYFALL_API=http://127.0.0.1:9100 uvicorn app.main:app --port 8080
+SCRYFALL_API=http://127.0.0.1:9100 uvicorn app.main:app --port 47390
 ```
 
 The screenshots in `docs/` were taken this way, so they show placeholder cards.
