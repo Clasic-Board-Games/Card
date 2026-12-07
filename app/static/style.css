@@ -60,3 +60,5 @@ table.sets tbody tr:hover { background:#1a1d23; }
 
 .own .full { width:100%; } .own textarea { font:inherit; color:var(--text); background:#262a33; border:1px solid var(--line); border-radius:6px; padding:7px 10px; width:100%; }
 .small-text { font-size:12px; }
+
+.style-toggle { display:flex; gap:6px; margin-bottom:10px; }

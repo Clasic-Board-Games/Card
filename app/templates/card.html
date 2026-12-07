@@ -3,7 +3,11 @@
 {% block content %}
 <div class="card-page">
   <div class="images">
-    {% for i in range(n_images) %}<img src="/img/{{ c.id }}/{{ i }}" alt="{{ c.name }}{{ ' (face ' ~ (i+1) ~ ')' if n_images > 1 }}">{% endfor %}
+    <div class="style-toggle" role="group" aria-label="Card style">
+      {% for key, label in STYLES.items() %}<button type="button" class="small {{ '' if key==DEFAULT_STYLE else 'ghost' }}" data-style="{{ key }}">{{ label }}</button>{% endfor %}
+    </div>
+    {% for i in range(n_images) %}<img class="card-img" data-base="/img/{{ c.id }}/{{ i }}" src="/img/{{ c.id }}/{{ i }}?style={{ DEFAULT_STYLE }}" alt="{{ c.name }}{{ ' (face ' ~ (i+1) ~ ')' if n_images > 1 }}">{% endfor %}
+    <p class="muted small-text">{{ c.artist and ("Illustrated by " ~ c.artist ~ ". ") }}© Wizards of the Coast</p>
   </div>
   <div class="details">
     <h1>{{ c.name }}</h1>

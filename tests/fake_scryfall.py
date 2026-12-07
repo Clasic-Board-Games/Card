@@ -171,6 +171,7 @@ def img(cid: str, face: int, ext: str):
     d.rectangle((40, 395, 448, 430), fill=(235, 230, 215)); d.text((50, 405), f["type_line"], fill=(0, 0, 0))
     d.rectangle((40, 440, 448, 620), fill=(245, 240, 228)); d.text((50, 455), (f.get("oracle_text") or "")[:60], fill=(0, 0, 0))
     d.text((50, 635), f"{c['set'].upper()} #{c['collector_number']}  DEMO PLACEHOLDER", fill=(0, 0, 0))
+    d.text((40, 666), "Illus. Demo Artist   (c) Demo  (artist/copyright line in the border)", fill=(255, 255, 255))
     buf = io.BytesIO()
     if ext == "png":
         im.resize((745, 1040)).save(buf, "PNG")

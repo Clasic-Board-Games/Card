@@ -14,9 +14,11 @@ import json
 from . import db, jobs
 
 COLOR_NAMES = {"W": "White", "U": "Blue", "B": "Black", "R": "Red", "G": "Green"}
-CARD_LIST_HEADERS = ["Name", "Cost", "Color", "Type", "Power/Toughness", "Rules Text", "Image File",
-                     "Rules / Notes", "Set", "Collector #", "Qty Owned"]
-CARD_LIST_WIDTHS = {"Name": 30, "Cost": 14, "Color": 14, "Type": 30, "Power/Toughness": 15, "Rules Text": 60,
+CARD_LIST_HEADERS = ["Card Name", "Mana Cost", "Mana Value", "Type Line", "Rarity", "Colors", "Power",
+                     "Toughness", "Loyalty", "Oracle Text", "Image File", "Rules / Notes", "Set", "Collector #",
+                     "Qty Owned"]
+CARD_LIST_WIDTHS = {"Card Name": 30, "Mana Cost": 14, "Mana Value": 11, "Type Line": 30, "Rarity": 11,
+                    "Colors": 14, "Power": 8, "Toughness": 10, "Loyalty": 8, "Oracle Text": 60,
                     "Image File": 32, "Rules / Notes": 40, "Set": 8, "Collector #": 11}
 
 
@@ -55,8 +57,10 @@ def card_list_rows(where: str = "1=1", args=()) -> list[dict]:
         used.add(slug)
         urls = jobs.image_urls(card)
         files = [slug + ("-back" if i else "") + jobs.ext_for(u or jobs.IMAGE_SIZE) for i, u in enumerate(urls)]
-        out.append({"Name": name, "Cost": r["mana_cost"] or "", "Color": color_name(r["colors"]),
-                    "Type": r["type_line"] or "", "Power/Toughness": pt_text(r), "Rules Text": r["oracle_text"] or "",
+        out.append({"Card Name": name, "Mana Cost": r["mana_cost"] or "", "Mana Value": r["cmc"],
+                    "Type Line": r["type_line"] or "", "Rarity": (r["rarity"] or "").title(),
+                    "Colors": color_name(r["colors"]), "Power": r["power"] or "", "Toughness": r["toughness"] or "",
+                    "Loyalty": r["loyalty"] or "", "Oracle Text": r["oracle_text"] or "",
                     "Image File": ", ".join(files), "Rules / Notes": r["rules_notes"] or "",
                     "Set": r["set_code"].upper(), "Collector #": r["collector_number"],
                     "Qty Owned": total_owned[name], "_card": card, "_files": files})
@@ -66,7 +70,8 @@ def card_list_rows(where: str = "1=1", args=()) -> list[dict]:
 def _card_list_sheet(ws, rows):
     _sheet(ws, CARD_LIST_HEADERS, [[r[h] for h in CARD_LIST_HEADERS] for r in rows], CARD_LIST_WIDTHS,
            "CardList", mine=("Rules / Notes",))
-    for row in ws.iter_rows(min_row=2, min_col=6, max_col=6):
+    col = CARD_LIST_HEADERS.index("Oracle Text") + 1
+    for row in ws.iter_rows(min_row=2, min_col=col, max_col=col):
         for c in row:
             c.alignment = Alignment(wrap_text=True, vertical="top")
 

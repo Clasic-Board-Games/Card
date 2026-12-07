@@ -8,6 +8,7 @@ services:
       - ./data:/data         # database, card images and bulk file live here on your computer
     environment:
       IMAGE_SIZE: png        # png = 745x1040 PNG (default) | large = 672x936 JPG | normal | small | border_crop
+      CARD_STYLE: standard   # standard | noborder (default style for card pages, grids and card packs)
       LAZY_IMAGES: "1"       # 1 = save each image the first time you view it
       # SCRYFALL_USER_AGENT: PersonalMTGCatalog/2.0
     restart: unless-stopped

@@ -36,6 +36,8 @@ app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 tpl = Jinja2Templates(directory=HERE / "templates")
 tpl.env.filters["money"] = lambda v: f"${v:,.2f}" if v is not None else "–"
 tpl.env.globals["CONDITIONS"] = CONDITIONS
+tpl.env.globals["STYLES"] = jobs.STYLES
+tpl.env.globals["DEFAULT_STYLE"] = jobs.DEFAULT_STYLE
 
 
 def render(request: Request, name: str, **ctx):
@@ -218,11 +220,19 @@ def random_card(q: str = ""):
 
 # ---- images ------------------------------------------------------------------------
 @app.get("/img/{card_id}/{face}")
-def image(card_id: str, face: int = 0):
+def image(card_id: str, face: int = 0, style: str = ""):
     card = get_card(card_id)
     urls = jobs.image_urls(card)
     if face >= len(urls):
         raise HTTPException(404)
+    style = style if style in jobs.STYLES else jobs.DEFAULT_STYLE
+    if style != "standard":
+        try:
+            p = jobs.ensure_styled(card, face, style)
+            if p:
+                return FileResponse(p, headers={"Cache-Control": "max-age=86400"})
+        except Exception:  # noqa: BLE001 - fall back to the normal scan
+            pass
     path = jobs.image_path(card, face)
     if not path.exists() and LAZY_IMAGES:
         try:

@@ -9,7 +9,7 @@ A personal Magic: The Gathering catalog that runs on your own computer in Docker
 - **Track your collection**: quick + / − buttons on every card, plus foil count, condition, binder location and notes. Cards you own are outlined in green.
 - **Search** your own catalog (name, type, rules text, set, color, rarity, owned), or search **all of Scryfall** with their full search syntax (for example `t:dragon c:r cmc<=5`). Opening a result adds it to your catalog.
 - **Jump to a card** box with autocomplete, and a Random card button.
-- **Card packs**: a zip with `card_list.xlsx` (one row per card: Name, Cost, Color, Type, Power/Toughness, Rules Text, Image File, Rules / Notes) and an `images/` folder with one picture per card named after it, like `ember-drake.png` (745×1040 PNG). Build one for a set, for the cards you own, or for the whole catalog.
+- **Card packs**: a zip with `card_list.xlsx` (one row per card: Card Name, Mana Cost, Mana Value, Type Line, Rarity, Colors, Power, Toughness, Loyalty, Oracle Text, Image File, Rules / Notes) and an `images/` folder with one picture per card named after it, like `ember-drake.png` (745×1040 PNG, standard or no-border style). Build one for a set, for the cards you own, or for the whole catalog.
 - **Rules / notes per card**: write house rules or how you play a card differently on its page. They're shared by every printing of that card and appear in every export.
 - **Excel export** of the full catalog, one set, or just what you own, with collection totals and value. **CSV backup and import** for your collection.
 - **Images are saved locally**, one folder per set, the first time you view a card. Or click "Save all images for this set".
@@ -78,12 +78,14 @@ Back up `data/catalog.db` (or use **My Collection → Backup as CSV**) to keep y
 
 | Column | Example |
 |---|---|
-| Name | Emberstorm Drake |
-| Cost | {3}{R}{R} |
-| Color | Red (multicolor cards read `Green/White`, colorless cards `Colorless`) |
-| Type | Creature — Dragon |
-| Power/Toughness | 4/4 (planeswalkers show `Loyalty 4`) |
-| Rules Text | Flying, haste |
+| Card Name | Emberstorm Drake |
+| Mana Cost | {3}{R}{R} |
+| Mana Value | 5 |
+| Type Line | Creature — Dragon |
+| Rarity | Rare |
+| Colors | Red (multicolor cards read `Green/White`, colorless cards `Colorless`) |
+| Power / Toughness / Loyalty | 4 / 4 / (blank) |
+| Oracle Text | Flying, haste |
 | Image File | emberstorm-drake.png |
 | Rules / Notes | your own notes, if anything differs from the classic way to play |
 | Set, Collector #, Qty Owned | which printing was used, and how many copies you own across all printings |
@@ -98,6 +100,15 @@ Back up `data/catalog.db` (or use **My Collection → Backup as CSV**) to keep y
 
 The full **Cards** sheet in the Excel export still has one row per printing, with an `Image File` column showing where each printing's image is stored.
 
+## Card styles: "No border"
+
+Every card can be shown and exported in two styles:
+
+- **Standard**: the full scan from Scryfall.
+- **No border**: the same card with the plain outer border trimmed off. The name, mana cost, art, type line, rules text and power/toughness stay exactly as printed. On newer cards the artist and copyright line is printed in the bottom border, so that strip is kept and only the plain border below it is removed.
+
+Switch styles with the buttons above the image on any card page, or choose the style when you build a card pack. Set `CARD_STYLE: noborder` in `docker-compose.yml` to make it the default everywhere. Trimmed images are saved as PNG in a `noborder/` folder inside each set's image folder. The card data (Card Name, Mana Cost, Mana Value, Type Line, Rarity, Colors, Power, Toughness, Loyalty, Oracle Text) is the same in both styles.
+
 ## Settings
 
 Change these in `docker-compose.yml`, then run `docker compose up -d`:
@@ -106,6 +117,7 @@ Change these in `docker-compose.yml`, then run `docker compose up -d`:
 |---|---|---|
 | `MTG_PORT` | `47390` | Port the app is reachable on. Put `MTG_PORT=12345` in a `.env` file next to `docker-compose.yml` to change it. |
 | `IMAGE_SIZE` | `png` | `png` (745×1040 PNG, about 1 MB each), `large` (672×936 JPG), `normal` (488×680), `small` (146×204) or `border_crop`. |
+| `CARD_STYLE` | `standard` | `standard` or `noborder`: the default image style for card pages, grids and card packs. |
 | `LAZY_IMAGES` | `1` | `1` saves each image the first time it is viewed. `0` shows images straight from Scryfall and only saves them when you click "Save all images". |
 
 ## How it uses Scryfall

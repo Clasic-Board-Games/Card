@@ -78,3 +78,17 @@ if (jobTag && /running|queued/.test(jobTag.textContent)) {
     if (j.status !== "running" && j.status !== "queued") { clearInterval(t); location.reload(); }
   }, 2000);
 }
+
+// Card page: switch between standard and no-border images
+document.querySelectorAll(".style-toggle button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".style-toggle button").forEach(x => x.classList.toggle("ghost", x !== b));
+  document.querySelectorAll(".card-img").forEach(img => { img.src = img.dataset.base + "?style=" + b.dataset.style; });
+}));
+
+// Card pack form: combine "which cards" and "style"
+const packForm = document.getElementById("pack-form");
+if (packForm) packForm.addEventListener("submit", (e) => {
+  const what = document.getElementById("pack-what").value, style = document.getElementById("pack-style").value;
+  if (what === "all" && !confirm("Build a pack of every card in the catalog? Missing images are downloaded first, which can take hours.")) { e.preventDefault(); return; }
+  document.getElementById("pack-arg").value = what + "|" + style;
+});

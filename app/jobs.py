@@ -77,6 +77,80 @@ def ensure_image(card: dict, face: int = 0) -> Path | None:
     return dest
 
 
+# ---- card styles -------------------------------------------------------------------
+STYLES = {"standard": "Standard (full scan)", "noborder": "No border"}
+DEFAULT_STYLE = os.environ.get("CARD_STYLE", "standard")
+
+
+def styled_path(card: dict, face: int, style: str) -> Path:
+    src = image_path(card, face)
+    if style != "noborder":
+        return src
+    return src.parent / "noborder" / (src.stem + ".png")
+
+
+def ensure_styled(card: dict, face: int, style: str) -> Path | None:
+    """Return the image in the requested style, making it from the saved scan if needed."""
+    src = image_path(card, face)
+    if not src.exists() and not ensure_image(card, face):
+        return None
+    if style != "noborder":
+        return src
+    dest = styled_path(card, face, style)
+    if not dest.exists():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        trim_border(src, dest)
+    return dest
+
+
+def trim_border(src: Path, dest: Path) -> None:
+    """Remove the solid outer border (black, white, silver or gold) around a card scan.
+    Everything inside it stays exactly as printed: name, cost, art, type line, rules
+    text, P/T, artist and copyright line. Only the plain border strip is cut off."""
+    from PIL import Image, ImageStat
+
+    im = Image.open(src).convert("RGBA")
+    w, h = im.size
+    rgb = Image.new("RGB", im.size, (0, 0, 0))
+    rgb.paste(im, mask=im.getchannel("A"))  # transparent corners read as black, like the border
+
+    def line(box):
+        return ImageStat.Stat(rgb.crop(box))
+
+    def border_depth(side: str) -> int:
+        size = w if side in ("left", "right") else h
+        span = (int(h * 0.08), int(h * 0.92)) if side in ("left", "right") else (int(w * 0.08), int(w * 0.92))
+        ref = None
+        limit = int(size * 0.08)  # a border is never more than ~8% of the card
+        for d in range(limit):
+            if side == "left":
+                box = (d, span[0], d + 1, span[1])
+            elif side == "right":
+                box = (w - d - 1, span[0], w - d, span[1])
+            elif side == "top":
+                box = (span[0], d, span[1], d + 1)
+            else:
+                box = (span[0], h - d - 1, span[1], h - d)
+            st = line(box)
+            mean, dev = st.mean, max(st.stddev)
+            if ref is None:
+                if dev > 18:  # the very edge isn't a plain color: no border here
+                    return 0
+                ref = mean
+                continue
+            if dev > 18 or max(abs(a - b) for a, b in zip(mean, ref)) > 28:
+                return d
+        return limit
+
+    left, right = border_depth("left"), border_depth("right")
+    top, bottom = border_depth("top"), border_depth("bottom")
+    # The bottom border on most cards holds the artist/copyright line inside the frame;
+    # only plain border is removed, and the cut is kept even on both sides.
+    side = min(left, right)
+    out = im.crop((side, top, w - side, h - bottom))
+    out.save(dest, "PNG")
+
+
 # ---- job queue -------------------------------------------------------------------
 def enqueue(kind: str, arg: str = "") -> int:
     existing = db.one("SELECT id FROM jobs WHERE kind=? AND arg=? AND status IN ('queued','running')", (kind, arg))
@@ -203,7 +277,9 @@ def job_images(jid, code):
 
 def job_pack(jid, arg):
     """Card pack: card_list.xlsx (one row per card name) + images/<card-name>.png, zipped.
-    arg: 'all', 'owned' or 'set:<code>'."""
+    arg: 'all', 'owned' or 'set:<code>', optionally followed by '|<style>' (e.g. 'owned|noborder')."""
+    arg, _, style = arg.partition("|")
+    style = style or DEFAULT_STYLE
     from . import export  # local import to avoid a cycle
     where, args = "1=1", ()
     if arg == "owned":
@@ -211,10 +287,14 @@ def job_pack(jid, arg):
     elif arg.startswith("set:"):
         where, args = "c.set_code=?", (arg[4:],)
     rows = export.card_list_rows(where, args)
+    if style != "standard":  # restyled images are always PNG
+        for r in rows:
+            r["_files"] = [f.rsplit(".", 1)[0] + ".png" for f in r["_files"]]
+            r["Image File"] = ", ".join(r["_files"])
     out_dir = db.DATA_DIR / "exports"
     out_dir.mkdir(parents=True, exist_ok=True)
     stamp = db.one("SELECT strftime('%Y%m%d-%H%M','now','localtime') t")["t"]
-    label = arg.replace(":", "-") if arg else "all"
+    label = (arg.replace(":", "-") if arg else "all") + ("" if style == "standard" else f"-{style}")
     tmp = out_dir / f"card-pack-{label}-{stamp}.zip.part"
     failed = []
     with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as z:  # images are already compressed
@@ -222,10 +302,7 @@ def job_pack(jid, arg):
             card = r["_card"]
             for face, fname in enumerate(r["_files"]):
                 try:
-                    src = image_path(card, face)
-                    if not src.exists():
-                        ensure_image(card, face)
-                    z.write(src, f"images/{fname}")
+                    z.write(ensure_styled(card, face, style), f"images/{fname}")
                 except Exception:  # noqa: BLE001
                     failed.append(fname)
             if i % 10 == 0 or i == len(rows):
